@@ -47,21 +47,17 @@ export function createLRU<Key extends string, Value>(opts: LRUOptions = {}): LRU
 		current[key] = value
 	}
 
-	function get(key: Key): Value | null {
-		let val = current[key]
-		if (val != null) return val
+	function read(key: Key, promote: boolean): Value | null {
+		if (key in current) return current[key]
+		if (!(key in previous)) return null
 
-		val = previous[key]
-		if (val != null) {
-			keep(key, val)
-			return val
-		}
-
-		return null
+		const value = previous[key]
+		if (promote) keep(key, value)
+		return value
 	}
 
 	function set(key: Key, value: Value): void {
-		if (current[key] != null) {
+		if (key in current) {
 			current[key] = value
 		} else {
 			keep(key, value)
@@ -87,9 +83,9 @@ export function createLRU<Key extends string, Value>(opts: LRUOptions = {}): LRU
 
 	return {
 		clear: reset,
-		has: (key) => current[key] != null || previous[key] != null,
-		peek: (key) => current[key] ?? previous[key],
-		get,
+		has: (key) => key in current || key in previous,
+		peek: (key) => read(key, false),
+		get: (key) => read(key, true),
 		set,
 		setMany,
 		delete: deleteKey,

@@ -108,6 +108,8 @@ const memoized = memoize(fn, {
 By default, `memoize` compares plain objects, arrays, dates, regular expressions, maps and sets by value.
 The order of properties in plain objects doesn't matter. Functions and other class instances are compared by reference.
 
+Async calls with the same arguments share a promise, even while it's pending. Rejected promises aren't cached.
+
 ### Queue
 
 An intentionally simple promise queue that only accepts a `concurrency` option.

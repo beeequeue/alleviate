@@ -99,12 +99,37 @@ describe("memoize", () => {
 			await expect(fn(1, 2)).resolves.toBe(3)
 		})
 
-		it("should cache the resolved value on subsequent calls", async () => {
+		it("should return a promise on cache hits", async () => {
 			const spy = vi.fn(async (a: number, b: number) => a + b)
 			const fn = memoize(spy)
 			await fn(1, 2)
-			await fn(1, 2)
+			await expect(fn(1, 2)).resolves.toBe(3)
 			expect(spy).toHaveBeenCalledTimes(1)
+		})
+
+		it("should share pending calls for the same arguments", async () => {
+			const { promise, resolve } = Promise.withResolvers<number>()
+			const spy = vi.fn(() => promise)
+			const fn = memoize(spy)
+			const first = fn()
+			const second = fn()
+			resolve(42)
+			await expect(Promise.all([first, second])).resolves.toEqual([42, 42])
+			expect(spy).toHaveBeenCalledTimes(1)
+		})
+
+		it("should not let an evicted promise remove a newer result", async () => {
+			const { promise, reject } = Promise.withResolvers<string>()
+			const spy = vi.fn(async (key: string) => key).mockReturnValueOnce(promise)
+			const fn = memoize(spy, { max: 1 })
+			const first = fn("a")
+			await fn("b")
+			await fn("a")
+
+			reject(new Error("fail"))
+			await expect(first).rejects.toThrow("fail")
+			await expect(fn("a")).resolves.toBe("a")
+			expect(spy).toHaveBeenCalledTimes(3)
 		})
 
 		it("should cache separately for different arguments", async () => {
@@ -127,7 +152,7 @@ describe("memoize", () => {
 			const spy = vi.fn(async () => null)
 			const fn = memoize(spy, { keepNullish: true })
 			await fn()
-			await fn()
+			await expect(fn()).resolves.toBeNull()
 			expect(spy).toHaveBeenCalledTimes(1)
 		})
 

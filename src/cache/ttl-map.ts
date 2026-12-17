@@ -19,59 +19,79 @@ type TTLMapOptions = {
 	getRefreshesTTL?: boolean
 }
 
+type Entry<Value> = {
+	value: Value
+	ttl: number
+	expiresAt: number
+}
+
 export function createTTLMap<Key, Value>(opts: TTLMapOptions): TTLMap<Key, Value> {
-	const expiryMap = new Map<Key, number>()
-	const dataMap = new Map<Key, Value>()
+	const entries = new Map<Key, Entry<Value>>()
+	let cleanupTimer: ReturnType<typeof setTimeout> | null = null
 
-	setInterval(() => {
-		for (const [key, expiresAt] of expiryMap) {
-			if (expiresAt >= Date.now()) continue
+	function updateCleanupTimer() {
+		if (entries.size === 0) {
+			if (cleanupTimer != null) clearTimeout(cleanupTimer)
+			cleanupTimer = null
+		} else if (cleanupTimer == null) {
+			cleanupTimer = setTimeout(cleanup, 5000)
 
-			deleteKey(key)
+			// don't keep the process alive in Node.js
+			if (typeof cleanupTimer.unref === "function") cleanupTimer.unref()
 		}
-	}, 5000)
-
-	function deleteKey(key: Key) {
-		expiryMap.delete(key)
-		dataMap.delete(key)
 	}
 
-	// returns true if expired or doesn't exist
-	function handleExpired(key: Key): boolean {
-		const expiresAt = expiryMap.get(key)
-		if (expiresAt == null || expiresAt < Date.now()) {
-			deleteKey(key)
-			return true
+	function cleanup() {
+		cleanupTimer = null
+
+		const now = Date.now()
+		for (const [key, entry] of entries) {
+			if (entry.expiresAt < now) entries.delete(key)
 		}
-		return false
+
+		updateCleanupTimer()
+	}
+
+	function deleteKey(key: Key) {
+		entries.delete(key)
+		updateCleanupTimer()
+	}
+
+	function getEntry(key: Key, refreshTTL = false): Entry<Value> | null {
+		const entry = entries.get(key)
+		if (entry == null) return null
+
+		const now = Date.now()
+		if (entry.expiresAt < now) {
+			deleteKey(key)
+			return null
+		}
+
+		if (refreshTTL) entry.expiresAt = now + entry.ttl
+		return entry
 	}
 
 	function has(key: Key): boolean {
-		return !handleExpired(key)
+		return getEntry(key) != null
 	}
 
 	function get(key: Key): Value | null {
-		const expired = handleExpired(key)
-		if (expired) return null
-		if (opts.getRefreshesTTL !== false) {
-			expiryMap.set(key, Date.now() + (expiryMap.get(key) ?? opts.ttl))
-		}
-		return dataMap.get(key) ?? null
+		return getEntry(key, opts.getRefreshesTTL !== false)?.value ?? null
 	}
 
 	function peek(key: Key): Value | null {
-		if (handleExpired(key)) return null
-		return !handleExpired(key) ? (dataMap.get(key) ?? null) : null
+		return getEntry(key)?.value ?? null
 	}
 
 	function set(key: Key, value: Value, ttl?: number) {
-		expiryMap.set(key, Date.now() + (ttl ?? opts.ttl))
-		dataMap.set(key, value)
+		const duration = ttl ?? opts.ttl
+		entries.set(key, { value, ttl: duration, expiresAt: Date.now() + duration })
+		updateCleanupTimer()
 	}
 
 	function clear() {
-		expiryMap.clear()
-		dataMap.clear()
+		entries.clear()
+		updateCleanupTimer()
 	}
 
 	return {

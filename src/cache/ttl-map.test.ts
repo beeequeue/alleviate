@@ -33,7 +33,13 @@ describe("createTTLMap", () => {
 		it("should return true when key is exactly at expiry boundary", () => {
 			const map = createTTLMap<string, string>({ ttl: 1000 })
 			map.set("key", "value")
-			vi.advanceTimersByTime(999)
+			vi.advanceTimersByTime(1000)
+			expect(map.has("key")).toBe(true)
+		})
+
+		it("should return true when the value is null", () => {
+			const map = createTTLMap<string, string | null>({ ttl: 1000 })
+			map.set("key", null)
 			expect(map.has("key")).toBe(true)
 		})
 	})
@@ -70,7 +76,7 @@ describe("createTTLMap", () => {
 			expect(map.peek("key")).toBe("value")
 		})
 
-		it("should not return value even when key has expired (no expiry check)", () => {
+		it("should return null when key has expired", () => {
 			const map = createTTLMap<string, string>({ ttl: 1000 })
 			map.set("key", "value")
 			vi.advanceTimersByTime(1001)
@@ -151,22 +157,76 @@ describe("createTTLMap", () => {
 			map.get("key")
 			vi.advanceTimersByTime(300)
 			expect(map.has("key")).toBe(true)
+			vi.advanceTimersByTime(701)
+			expect(map.has("key")).toBe(false)
 		})
 
-		it("get does not refreshes ttl when getRefreshesTTL is false", () => {
+		it("get does not refresh ttl when getRefreshesTTL is false", () => {
 			const map = createTTLMap<string, string>({ ttl: 1000, getRefreshesTTL: false })
 			map.set("key", "value")
 			vi.advanceTimersByTime(800)
-			map.get("key") // should reset the TTL
+			map.get("key")
 			vi.advanceTimersByTime(800)
 			expect(map.has("key")).toBe(false)
 		})
 
-		it("get with getRefreshesTTL eventually expires if not accessed", () => {
-			const map = createTTLMap<string, string>({ ttl: 1000, getRefreshesTTL: true })
-			map.set("key", "value")
-			vi.advanceTimersByTime(1100)
+		it("get uses the ttl passed to set", () => {
+			const map = createTTLMap<string, string>({ ttl: 1000 })
+			map.set("key", "value", 500)
+			vi.advanceTimersByTime(400)
+			map.get("key")
+			vi.advanceTimersByTime(500)
+			expect(map.peek("key")).toBe("value")
+			vi.advanceTimersByTime(1)
 			expect(map.has("key")).toBe(false)
+		})
+	})
+
+	describe("cleanup", () => {
+		it("should only run one timer while the map has entries", () => {
+			const map = createTTLMap<string, string>({ ttl: 1000 })
+			expect(vi.getTimerCount()).toBe(0)
+
+			map.set("short", "value")
+			vi.advanceTimersByTime(4000)
+			map.set("long", "value", 5000)
+			expect(vi.getTimerCount()).toBe(1)
+
+			vi.advanceTimersByTime(1000)
+			expect(map.peek("long")).toBe("value")
+			expect(vi.getTimerCount()).toBe(1)
+
+			vi.advanceTimersByTime(5000)
+			expect(vi.getTimerCount()).toBe(0)
+		})
+
+		it("should stop the timer when the last key is deleted", () => {
+			const map = createTTLMap<string, string>({ ttl: 1000 })
+			map.set("a", "1")
+			map.set("b", "2")
+
+			map.delete("a")
+			expect(vi.getTimerCount()).toBe(1)
+			map.delete("b")
+			expect(vi.getTimerCount()).toBe(0)
+		})
+
+		it("should restart the timer on set after clear", () => {
+			const map = createTTLMap<string, string>({ ttl: 1000 })
+			map.set("key", "old")
+			map.clear()
+			expect(vi.getTimerCount()).toBe(0)
+
+			map.set("key", "new")
+			expect(vi.getTimerCount()).toBe(1)
+		})
+
+		it("should stop the timer when get removes the last expired key", () => {
+			const map = createTTLMap<string, string>({ ttl: 1000 })
+			map.set("key", "value")
+			vi.advanceTimersByTime(1001)
+			expect(map.get("key")).toBeNull()
+			expect(vi.getTimerCount()).toBe(0)
 		})
 	})
 })

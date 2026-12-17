@@ -94,7 +94,7 @@ export function createLimiter<Options extends LimiterOptions>(
 	}
 
 	function scheduleRefill() {
-		if (refillTimer != null || queue.length === 0 || pool > 0) {
+		if (refillTimer != null || queue.length === 0 || pool > 0 || active >= concurrency) {
 			return
 		}
 

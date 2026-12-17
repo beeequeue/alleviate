@@ -168,6 +168,25 @@ describe("Limiter", () => {
 	})
 
 	describe("refill", () => {
+		it("does not schedule a refill while at the concurrency limit", async () => {
+			const limiter = createLimiter({ concurrency: 1, refillInterval: 100 })
+			const { promise, resolve } = Promise.withResolvers<void>()
+			const first = limiter.run(() => promise)
+			const spy = vi.fn(async () => "next")
+			const second = limiter.run(spy)
+
+			expect(limiter.queue).toBe(1)
+			expect(vi.getTimerCount()).toBe(0)
+
+			await vi.advanceTimersByTimeAsync(150)
+			expect(spy).not.toHaveBeenCalled()
+
+			resolve()
+			await first
+			expect(spy).toHaveBeenCalledOnce()
+			await expect(second).resolves.toBe("next")
+		})
+
 		it("refills based on time since the latest execution", async () => {
 			const limiter = createLimiter({
 				concurrency: 1,

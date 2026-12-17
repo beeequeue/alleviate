@@ -4,21 +4,19 @@ import { serializeUnknown } from "../util.ts"
 export interface DataLoader<Key, Value> {
 	load(key: Key): Promise<Value>
 	loadMany(keys: ArrayLike<Key>): Promise<Array<Value | Error>>
+	/** Cache a value if the key isn't already cached. Call `clear` first to replace it. */
 	prime(key: Key, value: Value | PromiseLike<Value>): void
 	clear(key: Key): void
 	clearAll(): void
 }
 
 export interface DataLoaderOptions<Key, Value, CacheKey = Key> {
+	/** Return one value or `Error` per key, in the same order as the keys. */
+	loader: (keys: Key[]) => Promise<Array<Value | Error>>
 	/**
-	 * The function that receives a batch of keys, and returns an array of the results.
-	 * The returned array *must* match the order of the keys.
+	 * Pass a custom `Map` or set to `false` to disable caching and deduplication. Defaults to `true`
 	 */
-	loader: (key: Key[]) => Promise<Array<Value | Error>>
-	/**
-	 * Pass a custom `Map` or set to `false` to disable automatic caching. Defaults to `true`
-	 */
-	cache?: boolean | Map<CacheKey, Value | PromiseLike<Value>>
+	cache?: boolean | Map<CacheKey, Value | PromiseLike<Value> | Error>
 	/**
 	 * Customize cache key serialization.
 	 * Defaults to structural identity for objects and direct identity for primitives.
@@ -26,47 +24,56 @@ export interface DataLoaderOptions<Key, Value, CacheKey = Key> {
 	cacheKeyFn?: (key: Key) => CacheKey
 	/** Whether to cache errors *returned* from the loader (not the loader fn throwing). Defaults to `true` */
 	cacheErrors?: boolean
-	/** Max size of batch before splitting up calls to the loader. Defaults to infinite */
+	/** Max number of keys per batch. Must be a positive integer or `Infinity`. Defaults to `Infinity` */
 	maxBatchSize?: number
 }
 
 type Callback<Value> = {
 	resolve: (value: Value) => void
 	reject: (reason?: Error) => void
+	clearCache?: () => void
 }
 
 export function createDataLoader<Key, Value, CacheKey = Key>(
 	options: DataLoaderOptions<Key, Value, CacheKey>,
 ): DataLoader<Key, Value> {
+	const { loader, cache = true, cacheKeyFn, cacheErrors = true, maxBatchSize = Infinity } = options
+	if (maxBatchSize !== Infinity && (!Number.isInteger(maxBatchSize) || maxBatchSize < 1)) {
+		throw new RangeError("maxBatchSize must be a positive integer or Infinity")
+	}
+
 	const cacheMap: Map<CacheKey, Value | PromiseLike<Value> | Error> | null =
-		options.cache !== false ? ((options.cache !== true ? options.cache : null) ?? new Map()) : null
-	const { cacheKeyFn } = options
-	const { loader, cacheErrors = true, maxBatchSize } = options
+		cache === false ? null : cache === true ? new Map() : cache
 
 	let queuedKeys: Key[] = []
 	let queuedCallbacks: Callback<Value>[] = []
-	let microtaskWaiting = false
 
 	const getCacheKey = (key: Key): CacheKey =>
 		cacheKeyFn == null ? (serializeUnknown(key) as CacheKey) : cacheKeyFn(key)
 
+	function enqueue(key: Key, clearCache?: () => void): Promise<Value> {
+		queuedKeys.push(key)
+		if (queuedKeys.length === 1) queueMicrotask(executeBatch)
+
+		return new Promise<Value>((resolve, reject) => {
+			queuedCallbacks.push({ resolve, reject, clearCache })
+		})
+	}
+
 	const load: DataLoader<Key, Value>["load"] = (key) => {
+		if (cacheMap == null) return enqueue(key)
+
 		const cacheKey = getCacheKey(key)
-		if (cacheMap?.has(cacheKey)) {
+		if (cacheMap.has(cacheKey)) {
 			const cached = cacheMap.get(cacheKey)!
 			return cached instanceof Error ? Promise.reject(cached) : Promise.resolve(cached)
 		}
 
-		queuedKeys.push(key)
-		const promise = new Promise<Value>((resolve, reject) => {
-			queuedCallbacks.push({ resolve, reject })
+		const promise = enqueue(key, () => {
+			// The key may have been cleared and loaded again while the batch was running.
+			if (cacheMap.get(cacheKey) === promise) cacheMap.delete(cacheKey)
 		})
-		cacheMap?.set(cacheKey, promise)
-
-		if (!microtaskWaiting) {
-			microtaskWaiting = true
-			queueMicrotask(executeBatch)
-		}
+		cacheMap.set(cacheKey, promise)
 
 		return promise
 	}
@@ -80,29 +87,43 @@ export function createDataLoader<Key, Value, CacheKey = Key>(
 			),
 		)
 
-	const dispatch = (keys: Key[], callbacks: Callback<Value>[]) => {
-		void loader(keys).then(
-			(results) => {
-				for (let i = 0; i < keys.length; i++) {
-					const result = results[i]!
-					if (result instanceof Error) {
-						if (!cacheErrors) cacheMap?.delete(getCacheKey(keys[i]!))
-						callbacks[i]!.reject(result)
-					} else {
-						callbacks[i]!.resolve(result)
-					}
-				}
-				return null
-			},
-			(error: unknown) => {
-				const batchError = new BatchError(error as Error)
-				for (let i = 0; i < keys.length; i++) {
-					cacheMap?.delete(getCacheKey(keys[i]!))
-					callbacks[i]!.reject(batchError)
-				}
-				return null
-			},
-		)
+	function rejectBatch(callbacks: Callback<Value>[], error: Error) {
+		for (const callback of callbacks) {
+			callback.clearCache?.()
+			callback.reject(error)
+		}
+	}
+
+	async function dispatch(keys: Key[], callbacks: Callback<Value>[]) {
+		let results: Array<Value | Error>
+		try {
+			results = await loader(keys)
+		} catch (error) {
+			rejectBatch(callbacks, new BatchError(error))
+			return
+		}
+
+		if (!Array.isArray(results) || results.length !== callbacks.length) {
+			const received = Array.isArray(results)
+				? `an array of length ${results.length}`
+				: typeof results
+			const error = new TypeError(
+				`Expected the loader to return an array of length ${callbacks.length}, received ${received}`,
+			)
+			rejectBatch(callbacks, error)
+			return
+		}
+
+		for (let i = 0; i < callbacks.length; i++) {
+			const callback = callbacks[i]!
+			const result = results[i]!
+			if (result instanceof Error) {
+				if (!cacheErrors) callback.clearCache?.()
+				callback.reject(result)
+			} else {
+				callback.resolve(result)
+			}
+		}
 	}
 
 	function executeBatch() {
@@ -111,21 +132,15 @@ export function createDataLoader<Key, Value, CacheKey = Key>(
 		queuedKeys = []
 		queuedCallbacks = []
 
-		if (maxBatchSize == null) {
-			dispatch(keys, callbacks)
+		if (keys.length <= maxBatchSize) {
+			void dispatch(keys, callbacks)
 		} else {
 			for (let start = 0; start < keys.length; start += maxBatchSize) {
-				dispatch(
+				void dispatch(
 					keys.slice(start, start + maxBatchSize),
 					callbacks.slice(start, start + maxBatchSize),
 				)
 			}
-		}
-
-		microtaskWaiting = false
-		if (queuedKeys.length !== 0) {
-			queueMicrotask(executeBatch)
-			microtaskWaiting = true
 		}
 	}
 
@@ -133,7 +148,10 @@ export function createDataLoader<Key, Value, CacheKey = Key>(
 		load,
 		loadMany,
 		prime(key: Key, value: Value | PromiseLike<Value>) {
-			cacheMap?.set(getCacheKey(key), value)
+			if (cacheMap == null) return
+
+			const cacheKey = getCacheKey(key)
+			if (!cacheMap.has(cacheKey)) cacheMap.set(cacheKey, value)
 		},
 		clear(key: Key) {
 			cacheMap?.delete(getCacheKey(key))

@@ -2,7 +2,7 @@
 
 import { describe, expect, expectTypeOf, it, vi } from "vitest"
 
-import { BatchError } from "../error.ts"
+import { BatchError } from "../index.ts"
 
 import { createDataLoader } from "./dataloader.ts"
 
@@ -152,7 +152,7 @@ describe("DataLoader", () => {
 			expect(results[2]).toBe("OK")
 		})
 
-		it("rejects when the loader throws", async () => {
+		it("returns a BatchError for each key when the loader throws", async () => {
 			const loader = vi.fn(async (_keys: number[]): Promise<number[]> => {
 				throw new Error("testing loader throwing")
 			})
@@ -169,6 +169,30 @@ describe("DataLoader", () => {
 	})
 
 	describe("batching", () => {
+		it.each([0, -5, 1.5, Number.NaN])("throws when maxBatchSize is %s", (maxBatchSize) => {
+			expect(() =>
+				createDataLoader<number, number>({ loader: async (keys) => keys, maxBatchSize }),
+			).toThrow(RangeError)
+		})
+
+		it("does not split batches when maxBatchSize is Infinity", async () => {
+			const loader = vi.fn(async (keys: number[]) => keys)
+			const dataloader = createDataLoader({ loader, maxBatchSize: Infinity })
+
+			expect(await dataloader.loadMany([1, 2])).toEqual([1, 2])
+			expect(loader).toHaveBeenCalledOnce()
+		})
+
+		it("starts all batches in the same microtask", async () => {
+			const loader = vi.fn(async (keys: number[]) => keys)
+			const dataloader = createDataLoader({ loader, maxBatchSize: 1 })
+
+			const results = dataloader.loadMany([1, 2])
+			await Promise.resolve()
+			expect(loader).toHaveBeenCalledTimes(2)
+			expect(await results).toEqual([1, 2])
+		})
+
 		it("respects maxBatchSize and processes remaining queue in a second batch", async () => {
 			const loader = vi.fn(async (keys: number[]) => keys.map((k) => k * 2))
 			const dataloader = createDataLoader<number, number>({
@@ -240,6 +264,74 @@ describe("DataLoader", () => {
 	})
 
 	describe("caching", () => {
+		it("passes duplicate keys to the loader when caching is disabled", async () => {
+			const loader = vi.fn(async (keys: number[]) => keys.map((_, i) => i))
+			const dataloader = createDataLoader({ loader, cache: false })
+
+			expect(await dataloader.loadMany([1, 1])).toEqual([0, 1])
+			expect(loader).toHaveBeenCalledOnce()
+			expect(loader).toHaveBeenCalledWith([1, 1])
+		})
+
+		it("does not call cacheKeyFn when caching is disabled", async () => {
+			const cacheKeyFn = vi.fn((key: number) => key)
+			const dataloader = createDataLoader<number, number>({
+				loader: async (keys) => keys,
+				cache: false,
+				cacheKeyFn,
+			})
+
+			dataloader.prime(1, 99)
+			expect(await dataloader.load(1)).toBe(1)
+			dataloader.clear(1)
+			expect(cacheKeyFn).not.toHaveBeenCalled()
+		})
+
+		it("does not remove a primed value when an earlier batch fails", async () => {
+			const batch = Promise.withResolvers<number[]>()
+			const dataloader = createDataLoader<number, number>({ loader: () => batch.promise })
+
+			const first = dataloader.load(1)
+			await Promise.resolve()
+			dataloader.clear(1)
+			dataloader.prime(1, 42)
+			batch.reject(new Error("failed"))
+
+			await expect(first).rejects.toThrow(BatchError)
+			expect(await dataloader.load(1)).toBe(42)
+		})
+
+		it("does not remove a newer load when cacheErrors is false", async () => {
+			const error = new Error("not found")
+			const dataloader = createDataLoader<number, number>({
+				loader: async (keys) => keys.map((key, i) => (i === 0 ? error : key)),
+				cacheErrors: false,
+			})
+
+			const first = dataloader.load(1)
+			dataloader.clear(1)
+			const second = dataloader.load(1)
+
+			await expect(first).rejects.toBe(error)
+			expect(await second).toBe(1)
+			expect(dataloader.load(1)).toBe(second)
+		})
+
+		it("removes the original cache key if the loader modifies the key", async () => {
+			const cache = new Map<number, number | Promise<number>>()
+			const dataloader = createDataLoader<{ id: number }, number, number>({
+				cache,
+				cacheKeyFn: (key) => key.id,
+				loader: async (keys) => {
+					keys[0]!.id = 2
+					return []
+				},
+			})
+
+			await expect(dataloader.load({ id: 1 })).rejects.toThrow(TypeError)
+			expect(cache.size).toBe(0)
+		})
+
 		it("disables caching when cache is false", async () => {
 			const loader = vi.fn(async (keys: number[]) => keys.map((k) => k * 2))
 			const dataloader = createDataLoader<number, number>({
@@ -254,7 +346,7 @@ describe("DataLoader", () => {
 		})
 
 		it("uses a custom cache Map when provided", async () => {
-			const customCache = new Map<number, number>()
+			const customCache = new Map<number, number | Error>()
 			const loader = vi.fn(async (keys: number[]) => keys.map((k) => k * 2))
 			const dataloader = createDataLoader<number, number>({
 				loader,
@@ -287,10 +379,11 @@ describe("DataLoader", () => {
 			const loader = vi.fn(async (keys: number[]) => keys.map((k) => k * 2))
 			const dataloader = createDataLoader<number, number>({ loader })
 
-			const [a, b] = await Promise.all([dataloader.load(1), dataloader.load(1)])
+			const first = dataloader.load(1)
+			const second = dataloader.load(1)
 
-			expect(a).toBe(2)
-			expect(b).toBe(2)
+			expect(second).toBe(first)
+			expect(await first).toBe(2)
 			expect(loader).toHaveBeenCalledOnce()
 			expect(loader).toHaveBeenCalledWith([1])
 		})
@@ -315,6 +408,17 @@ describe("DataLoader", () => {
 
 			expect(result).toBe(99)
 			expect(loader).not.toHaveBeenCalled()
+		})
+
+		it("does not overwrite an existing cached value", async () => {
+			const loader = vi.fn(async (keys: number[]) => keys.map((k) => k * 2))
+			const dataloader = createDataLoader<number, number>({ loader })
+
+			dataloader.prime(5, 99)
+			dataloader.prime(5, 123)
+			const result = await dataloader.load(5)
+
+			expect(result).toBe(99)
 		})
 
 		it("does nothing when caching is disabled", async () => {
@@ -358,6 +462,19 @@ describe("DataLoader", () => {
 	})
 
 	describe(".clearAll()", () => {
+		it("clears keys queued for the next batch", async () => {
+			const loader = vi.fn(async (keys: number[]) => keys)
+			const dataloader = createDataLoader({ loader })
+
+			const first = dataloader.load(1)
+			dataloader.clearAll()
+			const second = dataloader.load(1)
+
+			await Promise.all([first, second])
+			expect(loader).toHaveBeenCalledWith([1, 1])
+			expect(dataloader.load(1)).toBe(second)
+		})
+
 		it("removes all keys from the cache", async () => {
 			const loader = vi.fn(async (keys: number[]) => keys.map((k) => k * 2))
 			const dataloader = createDataLoader<number, number>({ loader })
@@ -366,6 +483,90 @@ describe("DataLoader", () => {
 			dataloader.clearAll()
 
 			await Promise.all([dataloader.load(1), dataloader.load(2)])
+			expect(loader).toHaveBeenCalledTimes(2)
+		})
+	})
+
+	describe("batch errors", () => {
+		it("only rejects the failed batch when the loader throws synchronously", async () => {
+			const error = new Error("failed")
+			const loader = vi.fn((keys: number[]) => {
+				if (keys[0] === 1) throw error
+				return Promise.resolve(keys)
+			})
+			const dataloader = createDataLoader({ loader, maxBatchSize: 1 })
+
+			const [first, second] = await dataloader.loadMany([1, 2])
+			expect(first).toBeInstanceOf(BatchError)
+			expect(first).toHaveProperty("cause", error)
+			expect(second).toBe(2)
+		})
+
+		it("allows retrying after the loader throws synchronously", async () => {
+			let shouldThrow = true
+			const dataloader = createDataLoader<number, number>({
+				loader: (keys) => {
+					if (shouldThrow) throw new Error("failed")
+					return Promise.resolve(keys.map((k) => k * 2))
+				},
+			})
+
+			await expect(dataloader.load(1)).rejects.toThrow(BatchError)
+
+			shouldThrow = false
+			expect(await dataloader.load(1)).toBe(2)
+		})
+
+		it("rejects with a TypeError when the loader returns fewer results than keys", async () => {
+			const loader = vi.fn(async (keys: number[]) => [keys[0]! * 2])
+			const dataloader = createDataLoader<number, number>({ loader })
+
+			const first = dataloader.load(1).catch((error) => error)
+			const second = dataloader.load(2).catch((error) => error)
+			const [firstError, secondError] = await Promise.all([first, second])
+
+			expect(firstError).toBeInstanceOf(TypeError)
+			expect(firstError.message).toContain("length 2")
+			expect(firstError.message).toContain("length 1")
+			expect(secondError).toBe(firstError)
+		})
+
+		it("rejects when the loader returns a non-array value", async () => {
+			const dataloader = createDataLoader<number, number>({
+				// @ts-expect-error: invalid loader response
+				loader: async () => null,
+			})
+
+			await expect(dataloader.load(1)).rejects.toThrow(TypeError)
+		})
+
+		it("rejects when the loader returns too many results", async () => {
+			const dataloader = createDataLoader<number, number>({ loader: async () => [1, 2] })
+			await expect(dataloader.load(1)).rejects.toThrow(TypeError)
+		})
+
+		it("rejects every load if the loader shortens the keys array", async () => {
+			const dataloader = createDataLoader<number, number>({
+				loader: async (keys) => {
+					keys.pop()
+					return keys
+				},
+			})
+
+			const [first, second] = await dataloader.loadMany([1, 2])
+			expect(first).toBeInstanceOf(TypeError)
+			expect(second).toBe(first)
+		})
+
+		it("allows retrying after a malformed batch response", async () => {
+			let malformed = true
+			const loader = vi.fn(async (keys: number[]) => (malformed ? [] : keys.map((k) => k * 2)))
+			const dataloader = createDataLoader<number, number>({ loader })
+
+			await expect(dataloader.load(1)).rejects.toThrow(TypeError)
+
+			malformed = false
+			expect(await dataloader.load(1)).toBe(2)
 			expect(loader).toHaveBeenCalledTimes(2)
 		})
 	})

@@ -5,7 +5,7 @@ export class TimeoutError extends Error {
 }
 
 export class BatchError extends Error {
-	constructor(cause: Error) {
+	constructor(cause: unknown) {
 		super(`Batch loader failed.`, { cause })
 	}
 }

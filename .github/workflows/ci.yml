@@ -57,7 +57,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
       - env:
-          NODE_VERSION: ${{ matrix.node-version }}
+          NODE_VERSION: node@${{ matrix.node-version }}
         run: mise use "$NODE_VERSION"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

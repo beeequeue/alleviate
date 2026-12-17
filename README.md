@@ -101,9 +101,12 @@ fibonacci(100) // skips executing function, returns cached result
 const memoized = memoize(fn, {
 	max: 100, // number of cached results to keep before evicting the oldest
 	keepNullish: true, // whether to cache nullish results (null, undefined). Defaults to `false`
-	serialize: (params) => {}, // custom parameter serialization for the cache key. Defaults to `fnv1a-64(object-identity(data))`
+	serialize: (...args) => {}, // custom parameter serialization for the cache key
 })
 ```
+
+By default, `memoize` compares plain objects, arrays, dates, regular expressions, maps and sets by value.
+The order of properties in plain objects doesn't matter. Functions and other class instances are compared by reference.
 
 ### Queue
 

@@ -5,6 +5,20 @@ import { memoize } from "./memoize.ts"
 
 describe("memoize", () => {
 	describe("sync", () => {
+		it("matches arrays by their current contents, not their reference", () => {
+			const spy = vi.fn((parts: string[]) => parts.join("/"))
+			const fn = memoize(spy)
+			const parts = ["red", "sky"]
+
+			expect(fn(parts)).toBe("red/sky")
+			expect(fn(["red", "sky"])).toBe("red/sky")
+			expect(spy).toHaveBeenCalledOnce()
+
+			parts[0] = "blue"
+			expect(fn(parts)).toBe("blue/sky")
+			expect(spy).toHaveBeenCalledTimes(2)
+		})
+
 		it("should return the result of the function", () => {
 			const fn = memoize((a: number, b: number) => a + b)
 			expect(fn(1, 2)).toBe(3)

@@ -1,4 +1,4 @@
-import { serializeUnknown } from "../util.ts"
+import { serializeArgs } from "./serializer.ts"
 
 type GenericSyncFn = (...args: any) => any
 
@@ -22,9 +22,7 @@ export function memoize<Fn extends GenericSyncFn>(fn: Fn, options?: MemoizeOptio
 
 	return ((...args) => {
 		const serializedArgs =
-			options?.serialize != null
-				? options.serialize(...(args as any))
-				: serializeUnknown(args.length === 1 ? args[0] : args)
+			options?.serialize != null ? options.serialize(...(args as any)) : serializeArgs(args)
 
 		if (cache.has(serializedArgs)) {
 			const cached = cache.get(serializedArgs)

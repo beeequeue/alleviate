@@ -1,4 +1,3 @@
-// oxlint-disable vitest/expect-expect
 import { createDataLoader } from "alleviate"
 import DataLoader from "dataloader"
 import { factory } from "dldr/cache"

@@ -1,4 +1,3 @@
-// oxlint-disable vitest/expect-expect
 import { createLRU } from "alleviate"
 import flru from "flru"
 import { test } from "vitest"

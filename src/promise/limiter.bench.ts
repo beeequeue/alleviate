@@ -1,4 +1,3 @@
-// oxlint-disable vitest/expect-expect
 import { createLimiter } from "alleviate"
 import PQueue from "p-queue"
 import { test } from "vitest"

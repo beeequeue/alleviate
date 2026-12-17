@@ -1,10 +1,9 @@
-// oxlint-disable vitest/expect-expect
 import { memoize as fastMemoize } from "@formatjs/fast-memoize"
 import { memoize as alleviateMemoize } from "alleviate"
 // oxlint-disable-next-line e18e/ban-dependencies -- benchmark comparison
 import lodashMemoize from "lodash.memoize"
 import memoize from "memoize"
-import memoizeOne from "memoize-one"
+import { memoizeOne } from "memoize-one"
 import { test } from "vitest"
 
 const keys = Array.from({ length: 1_000 }, (_, index) => index.toString())

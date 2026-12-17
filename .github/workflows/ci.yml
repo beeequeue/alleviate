@@ -14,16 +14,14 @@ concurrency:
 
 jobs:
   ci:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -31,7 +29,6 @@ jobs:
           key: v1-upm-${{ hashFiles('**/upm.lock') }}
           restore-keys: |
             v1-upm-
-      - run: npm i -g upm@1.4.0
       - name: Install dependencies
         run: upm install --frozen-lockfile
 
@@ -40,4 +37,29 @@ jobs:
       - parallel:
           - run: node --run lint
           - run: node --run lint:format
-          - run: node --run test
+
+  test:
+    runs-on: ubuntu-26.04-arm
+    strategy:
+      matrix:
+        node-version: [22, 24, 26, 27]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+
+      - run: mise use node@${{ matrix.node-version }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.upm/store
+          key: v1-upm-${{ hashFiles('**/upm.lock') }}
+          restore-keys: |
+            v1-upm-
+      - name: Install dependencies
+        run: upm install --frozen-lockfile
+
+      - run: node --run test

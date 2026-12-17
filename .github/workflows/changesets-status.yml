@@ -25,7 +25,7 @@ jobs:
 
       - name: Generate status
         id: status
-        uses: changesets/action/pr-status@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action/pr-status@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
 
   comment:
     needs: status
@@ -34,6 +34,6 @@ jobs:
       pull-requests: write # to create and update comments on PRs
     steps:
       - name: Comment on PR
-        uses: changesets/action/pr-comment@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action/pr-comment@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           body: ${{ needs.status.outputs.comment-body }}

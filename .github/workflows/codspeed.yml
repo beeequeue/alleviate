@@ -23,7 +23,7 @@ concurrency:
 jobs:
   benchmarks:
     name: benchmarks
-    runs-on: ubuntu-26.04
+    runs-on: codspeed-macro-x64-ryzen-9950x-ubuntu-24-04
     timeout-minutes: 5
 
     permissions:

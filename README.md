@@ -11,7 +11,7 @@
 - [memoize](#memoize) - Memoize a function, i.e. cache its results based on its parameters to skip re-computation.
 - [createQueue](#queue) - A simple FIFO promise queue.
 - [createLimiter](#limiter) - A more complex promise queue/limiter. Supports more advanced rate limiting than `Queue`.
-- [createDataLoader](#limiter) - DataLoader implementation similar to [`dataloader`](https://npmx.dev/dataloader)
+- [createDataLoader](#dataloader) - DataLoader implementation similar to [`dataloader`](https://npmx.dev/dataloader)
 
 ### LRU
 
@@ -128,6 +128,8 @@ await callExample("foo")
 
 Intended as a replacement for [`bottleneck`](https://npmx.dev/bottleneck), [`p-queue`](https://npmx.dev/p-queue).
 
+If a call times out, `run()` rejects with a `TimeoutError` and aborts the `AbortSignal`.
+
 ```ts
 import { createLimiter } from "alleviate"
 
@@ -189,23 +191,29 @@ _updated 2026-06-22_
 
 Easily batch and cache async function calls (e.g. requests).
 
+If the loader throws or rejects, `load()` rejects with a `BatchError`. If the loader doesn't return an array with one result per key, `load()` rejects with a `TypeError`.
+`loadMany()` returns errors in place of the failed results.
+
 ```ts
 const dataloader = createDataLoader<string, number>({
-	// The loader function receives a batch of keys passed into `load` and `loadMany`
-	// and must returns an array where the items must match the order of the keys.
+	// Return one result per key, in the same order as the keys.
 	loader: async (keys: string[]): Promise<number[]> => {
 		const result = await fetchData(keys)
 		return keys.map((key) => result[key])
 	},
-	// Whether to cache results. Also accepts `Map`s.
+	// Pass a custom `Map` or set to `false` to disable caching and deduplication.
 	cache: true,
 	// Allows customizing how the keys are serialized for caching. Defaults to `object-identity`.
 	cacheKeyFn: (key): string => key,
 	// Whether to cache errors *returned* by the loader (not the loader throwing)
 	cacheErrors: true,
-	// Whether to limit batch sizes and by how much. Defaults to no max batch size.
+	// Max number of keys per batch. Must be a positive integer or `Infinity` (default).
 	maxBatchSize: 25,
 })
+
+dataloader.prime("foo", 1) // Only sets the value if the key isn't already cached
+dataloader.clear("foo")
+dataloader.prime("foo", 2) // Replaces the value after clearing it
 ```
 
 <!-- REMOVE START -->

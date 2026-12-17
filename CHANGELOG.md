@@ -1,5 +1,31 @@
 # alleviate
 
+## 0.3.0
+
+### Minor Changes
+
+- [#14](https://github.com/beeequeue/alleviate/pull/14) [`8cf1739`](https://github.com/beeequeue/alleviate/commit/8cf173976bdb862692cc84ae855409ed63fa128b) Thanks [@beeequeue](https://github.com/beeequeue)! - Added `BatchError` and `TimeoutError` to exports
+
+- [#14](https://github.com/beeequeue/alleviate/pull/14) [`8cf1739`](https://github.com/beeequeue/alleviate/commit/8cf173976bdb862692cc84ae855409ed63fa128b) Thanks [@beeequeue](https://github.com/beeequeue)! - `DataLoader.prime()` no longer overwrites cached values.
+
+  Call `.clear(key)` before `.prime(key, value)` to replace a value.
+
+- [#14](https://github.com/beeequeue/alleviate/pull/14) [`8cf1739`](https://github.com/beeequeue/alleviate/commit/8cf173976bdb862692cc84ae855409ed63fa128b) Thanks [@beeequeue](https://github.com/beeequeue)! - Invalid `DataLoader` `maxBatchSize` values now throw a `RangeError`.
+
+### Patch Changes
+
+- [#14](https://github.com/beeequeue/alleviate/pull/14) [`8cf1739`](https://github.com/beeequeue/alleviate/commit/8cf173976bdb862692cc84ae855409ed63fa128b) Thanks [@beeequeue](https://github.com/beeequeue)! - `DataLoader` now skips cache key serialization when `cache: false`
+
+- [#14](https://github.com/beeequeue/alleviate/pull/14) [`8cf1739`](https://github.com/beeequeue/alleviate/commit/8cf173976bdb862692cc84ae855409ed63fa128b) Thanks [@beeequeue](https://github.com/beeequeue)! - Fixed failed `DataLoader` batches clearing newer cache entries.
+
+- [#20](https://github.com/beeequeue/alleviate/pull/20) [`d72ac0f`](https://github.com/beeequeue/alleviate/commit/d72ac0f92fb06a8042f7b23bb6e18fafd2b6e863) Thanks [@beeequeue](https://github.com/beeequeue)! - Optimized `TTLMap` and fixed its cleanup timer keeping Node.js alive
+
+- [#20](https://github.com/beeequeue/alleviate/pull/20) [`d72ac0f`](https://github.com/beeequeue/alleviate/commit/d72ac0f92fb06a8042f7b23bb6e18fafd2b6e863) Thanks [@beeequeue](https://github.com/beeequeue)! - Fixed `TTLMap` entries not expiring after calling `.get()`
+
+- [#20](https://github.com/beeequeue/alleviate/pull/20) [`d72ac0f`](https://github.com/beeequeue/alleviate/commit/d72ac0f92fb06a8042f7b23bb6e18fafd2b6e863) Thanks [@beeequeue](https://github.com/beeequeue)! - Stopped `Limiter` from scheduling unnecessary refill timers at the concurrency limit
+
+- [#14](https://github.com/beeequeue/alleviate/pull/14) [`8cf1739`](https://github.com/beeequeue/alleviate/commit/8cf173976bdb862692cc84ae855409ed63fa128b) Thanks [@beeequeue](https://github.com/beeequeue)! - Fixed `DataLoader` not rejecting loads when the loader throws synchronously or returns invalid results.
+
 ## 0.2.3
 
 ### Patch Changes

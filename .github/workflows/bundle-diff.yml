@@ -12,7 +12,9 @@ concurrency:
 
 jobs:
   build-main:
+    name: build-main
     runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,11 +38,14 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          if-no-files-found: error
           name: base-packages
           path: "*.tgz"
 
   build-pr:
+    name: build-pr
     runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,13 +69,17 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          if-no-files-found: error
           name: source-packages
           path: "*.tgz"
 
   diff_dependencies:
+    name: diff_dependencies
     runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
     needs: [build-main, build-pr]
     permissions:
+      contents: read # to read git history
       pull-requests: write # to comment on pr
 
     steps:

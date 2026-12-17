@@ -2,3 +2,4 @@
 jactionlint = "2.7.2"
 node = "24"
 "npm:upm" = "1.5.1"
+shellcheck = "0.12.0"

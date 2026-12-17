@@ -1,0 +1,6 @@
+profile: pedantic
+
+rules:
+  require-shell: false
+  missing-timeout:
+    default-minutes: 5

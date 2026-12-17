@@ -12,7 +12,9 @@ concurrency:
 
 jobs:
   status:
+    name: status
     runs-on: ubuntu-slim
+    timeout-minutes: 5
     permissions:
       contents: read # to check out files in the repo
     outputs:
@@ -28,8 +30,10 @@ jobs:
         uses: changesets/action/pr-status@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
 
   comment:
+    name: comment
     needs: status
     runs-on: ubuntu-slim
+    timeout-minutes: 5
     permissions:
       pull-requests: write # to create and update comments on PRs
     steps:

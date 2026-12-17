@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   lint-workflows:
+    name: lint-workflows
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
 
     permissions:
       contents: read # only required in private repos

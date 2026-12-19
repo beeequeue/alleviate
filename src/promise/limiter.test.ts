@@ -15,6 +15,42 @@ afterEach(() => {
 })
 
 describe("Limiter", () => {
+	it.each(["concurrency", "pool", "initial", "refill", "refillInterval", "timeout"])(
+		"throws if %s is NaN",
+		(option) => {
+			expect(() => createLimiter({ [option]: NaN })).toThrow(option)
+		},
+	)
+
+	it("does not limit concurrency when set to 0 but still respects the pool", async () => {
+		const limiter = createLimiter({ concurrency: 0, pool: 2, refillInterval: 100 })
+		const spy = vi.fn(async () => "done")
+		const calls = [limiter.run(spy), limiter.run(spy), limiter.run(spy)]
+
+		expect(spy).toHaveBeenCalledTimes(2)
+		expect(limiter.queue).toBe(1)
+		await vi.advanceTimersByTimeAsync(100)
+		expect(spy).toHaveBeenCalledTimes(3)
+		await Promise.all(calls)
+	})
+
+	it.each(["pool", "refill", "refillInterval"])(
+		"only limits concurrency when %s is 0",
+		async (option) => {
+			const limiter = createLimiter({ concurrency: 1, [option]: 0 })
+			const spy = vi.fn(async () => "done")
+			const calls = [limiter.run(spy), limiter.run(spy)]
+
+			expect(spy).toHaveBeenCalledOnce()
+			expect(limiter.queue).toBe(1)
+			expect(limiter.pool).toBe(Infinity)
+			await vi.advanceTimersByTimeAsync(0)
+			expect(spy).toHaveBeenCalledTimes(2)
+			expect(vi.getTimerCount()).toBe(0)
+			await Promise.all(calls)
+		},
+	)
+
 	it("runs a function immediately if queue is empty", async () => {
 		const limiter = createLimiter()
 
@@ -281,6 +317,19 @@ describe("Limiter", () => {
 	})
 
 	describe("timeout", () => {
+		it("does not schedule a timeout when set to 0", async () => {
+			const limiter = createLimiter({ timeout: 0 })
+			const { promise, resolve } = Promise.withResolvers<string>()
+			const call = limiter.run((signal) => {
+				expect(signal.aborted).toBe(false)
+				return promise
+			})
+
+			expect(vi.getTimerCount()).toBe(0)
+			resolve("done")
+			await expect(call).resolves.toBe("done")
+		})
+
 		it("rejects promise if timeout is reached", async () => {
 			const limiter = createLimiter({ timeout: 100 })
 

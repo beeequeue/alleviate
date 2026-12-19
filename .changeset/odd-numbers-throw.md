@@ -2,4 +2,4 @@
 "alleviate": patch
 ---
 
-`createQueue` now throws a `RangeError` when passed `NaN` for `concurrency`
+`createQueue` and `createLimiter` now throw a `RangeError` when passed `NaN` for a numeric option

@@ -2,4 +2,4 @@
 "alleviate": patch
 ---
 
-Fixed `Queue` getting stuck with `concurrency: 0`. This now disables the concurrency limit.
+Fixed `Queue` and `Limiter` getting stuck with `concurrency: 0`. This now disables the concurrency limit.

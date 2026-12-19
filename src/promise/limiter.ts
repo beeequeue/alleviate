@@ -1,5 +1,7 @@
 import { type GenericFn, type QueueItem, timeoutPromise } from "../util.ts"
 
+import { checkNumber, getConcurrency } from "./options.ts"
+
 type LimiterStatus = "idle" | "running" | "blocking"
 
 export interface Limiter<Timeout = false> {
@@ -31,31 +33,34 @@ export interface Limiter<Timeout = false> {
 }
 
 export interface LimiterOptions {
-	/** How many functions can be running concurrently. Defaults to `4`. */
+	/** How many functions can be running concurrently. Set to `0` for no limit. */
 	concurrency?: number
-	/** How large the pool can be. Defaults to `concurrency`. */
+	/** How large the pool can be. Defaults to `concurrency`. Set to `0` to disable rate limiting. */
 	pool?: number
-	/** How big the initial pool is. Defaults to `pool`. */
+	/** How big the initial pool is. Defaults to `pool`. Set to `0` to wait for the first refill. */
 	initial?: number
-	/** How much is added to the pool every `refillInterval`. Defaults to `pool`. */
+	/** How much is added every `refillInterval`. Defaults to `pool`. Set to `0` to disable rate limiting. */
 	refill?: number
-	/** How often in ms `refill` is added to the pool. Defaults to `1000`. */
+	/** How often in ms `refill` is added to the pool. Defaults to `1000`. Set to `0` to disable rate limiting. */
 	refillInterval?: number
 	/** Whether to refill the pool past `pool`. Defaults to `false`. */
 	refillOverLimit?: boolean
-	/** Whether to reject the promise after `timeout` ms. Defaults to `null`, i.e. no timeout. */
+	/** Reject the promise after `timeout` ms. Omit or set to `0` for no timeout. */
 	timeout?: number
 }
 
 export function createLimiter<Options extends LimiterOptions>(
 	opts: Options = {} as never,
 ): Limiter<Options["timeout"] extends number ? true : false> {
-	const concurrency = opts.concurrency ?? Math.round(navigator.hardwareConcurrency / 1.5)
-	const limit = opts.pool ?? concurrency
-	const refill = opts.refill ?? limit
-	const refillInterval = opts.refillInterval ?? 1000
+	const concurrency = getConcurrency(opts.concurrency)
+	const limit = checkNumber("pool", opts.pool ?? concurrency)
+	const initial = checkNumber("initial", opts.initial ?? limit)
+	const refill = checkNumber("refill", opts.refill ?? limit)
+	const refillInterval = checkNumber("refillInterval", opts.refillInterval ?? 1000)
+	const timeout = opts.timeout == null ? null : checkNumber("timeout", opts.timeout)
+	const rateLimited = limit !== 0 && refill !== 0 && refillInterval !== 0
 
-	let pool = opts.initial ?? limit
+	let pool = rateLimited ? initial : Infinity
 	let active = 0
 	let lastExecution = Date.now()
 	let refillTimer: ReturnType<typeof setTimeout> | null = null
@@ -74,11 +79,7 @@ export function createLimiter<Options extends LimiterOptions>(
 	}
 
 	function refillPool(now = Date.now()) {
-		if (refillInterval === 0) {
-			pool = opts.refillOverLimit ? pool + refill : Math.min(pool + refill, limit)
-			lastExecution = now
-			return
-		}
+		if (!rateLimited) return
 
 		const elapsed = now - lastExecution
 		const intervals = Math.floor(elapsed / refillInterval)
@@ -125,27 +126,17 @@ export function createLimiter<Options extends LimiterOptions>(
 	async function executeQueueFn() {
 		const { fn, resolve, reject } = queue.shift()!
 
-		// oxlint-disable-next-line no-undefined
-		const controller = opts.timeout != null ? new AbortController() : undefined
+		const controller = timeout != null ? new AbortController() : null
+		const timer = timeout != null && timeout !== 0 ? timeoutPromise(timeout) : null
 
 		try {
-			if (opts.timeout != null) {
-				const timeout = timeoutPromise(opts.timeout)
-
-				try {
-					const result = await Promise.race([fn(controller!.signal), timeout.promise])
-
-					resolve(result)
-				} finally {
-					timeout.cancel()
-				}
-			} else {
-				resolve(await fn())
-			}
+			const result = controller == null ? fn() : fn(controller.signal)
+			resolve(await (timer == null ? result : Promise.race([result, timer.promise])))
 		} catch (error) {
 			controller?.abort()
 			reject(error)
 		} finally {
+			timer?.cancel()
 			active--
 			advance()
 		}

@@ -67,6 +67,7 @@
 		"@types/node": "26.6.12",
 		"dataloader": "2.2.3",
 		"dldr": "0.0.10",
+		"fast-check": "4.11.0",
 		"flru": "1.0.2",
 		"lint-staged": "17.7.0",
 		"lodash.memoize": "4.1.2",

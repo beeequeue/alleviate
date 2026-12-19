@@ -208,7 +208,7 @@ const dataloader = createDataLoader<string, number>({
 	},
 	// Pass a custom `Map` or set to `false` to disable caching and deduplication.
 	cache: true,
-	// Allows customizing how the keys are serialized for caching. Defaults to `object-identity`.
+	// Customize cache keys. By default, keys are compared by value like in `memoize`.
 	cacheKeyFn: (key): string => key,
 	// Whether to cache errors *returned* by the loader (not the loader throwing)
 	cacheErrors: true,

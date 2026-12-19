@@ -22,7 +22,6 @@
         "lodash.memoize": "4.1.2",
         "memoize": "11.0.0",
         "memoize-one": "7.0.0",
-        "object-identity": "0.2.3",
         "oxfmt": "0.82.0",
         "oxlint": "1.97.0",
         "oxlint-tsgolint": "7.0.2009",
@@ -52,7 +51,6 @@
       "lodash.memoize": "4.1.2",
       "memoize": "11.0.0",
       "memoize-one": "7.0.0",
-      "object-identity": "0.2.3",
       "oxfmt": "0.82.0",
       "oxlint": "1.97.0",
       "oxlint-tsgolint": "7.0.2009",
@@ -1600,9 +1598,6 @@
     },
     "object-identity@0.1.2": {
       "integrity": "sha512-Px5puVllX5L2aBjbcfXpiG5xXeq6OE8RckryTeP2Zq+0PgYrCGJXmC6LblWgknKSJs11Je2W4U2NOWFj3t/QXQ=="
-    },
-    "object-identity@0.2.3": {
-      "integrity": "sha512-2J8Joz2Tf7aaylhqFvIUJHNgpuGR38Hh75Voq9GzTbStBxJUaOtN0K1aOd3cV5qp+ij1pMqRbPrGCGMOyX303w=="
     },
     "obug@3.0.0": {
       "integrity": "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw=="

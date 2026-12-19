@@ -108,6 +108,8 @@ const memoized = memoize(fn, {
 ### Queue
 
 An intentionally simple promise queue that only accepts a `concurrency` option.
+Set `concurrency` to `0` to run any number of functions in parallel.
+`createQueue` throws a `RangeError` if `concurrency` is `NaN`.
 
 For more advanced promise limiting (timeouts, pools, etc.), see [`Limiter`](#limiter).
 

@@ -89,6 +89,12 @@ cache.clear()
 
 Memoize a function, i.e. cache its results based on its parameters to skip re-computation.
 
+Async calls with the same arguments share a promise, even while it's pending.
+
+Rejected promises aren't cached.
+
+Compares the arguments deeply by value, ignoring object key order. Functions and class instances are compared by reference. Can be overridden with `serialize`.
+
 ```ts
 import { memoize } from "alleviate"
 
@@ -104,11 +110,6 @@ const memoized = memoize(fn, {
 	serialize: (...args) => {}, // custom parameter serialization for the cache key
 })
 ```
-
-By default, `memoize` compares plain objects, arrays, dates, regular expressions, maps and sets by value.
-The order of properties in plain objects doesn't matter. Functions and other class instances are compared by reference.
-
-Async calls with the same arguments share a promise, even while it's pending. Rejected promises aren't cached.
 
 ### Queue
 

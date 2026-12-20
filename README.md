@@ -108,6 +108,7 @@ const memoized = memoize(fn, {
 ### Queue
 
 An intentionally simple promise queue that only accepts a `concurrency` option.
+Setting `concurrency: 0` runs everything in parallel.
 
 For more advanced promise limiting (timeouts, pools, etc.), see [`Limiter`](#limiter).
 
@@ -130,17 +131,20 @@ Intended as a replacement for [`bottleneck`](https://npmx.dev/bottleneck), [`p-q
 
 If a call times out, `run()` rejects with a `TimeoutError` and aborts the `AbortSignal`.
 
+Setting `concurrency: 0` runs everything in parallel.
+Set `pool`, `refill` or `refillInterval` to `0` to disable rate limiting without changing concurrency (consider using `createQueue` instead).
+
 ```ts
 import { createLimiter } from "alleviate"
 
 const limiter = createLimiter({
-	concurrency: 4, // How many promises can be running at once (defaults to 3/4ths of available threads)
+	concurrency: 4, // How many promises can be running at once (defaults to 2/3rds of available threads)
 	pool: 4, // Max number of calls before blocking (defaults to `concurrency`)
 	initial: 16, // How much the pool starts with (defaults to `pool`)
 	refill: 60, // How much the pool increases per `refillInterval` (defaults to `pool`)
 	refillInterval: 1000, // How often the pool is refilled in ms
 	refillOverLimit: false, // Whether the pool should be refilled over its limit
-	timeout: null, // How long to wait in ms for a call to resolve before rejecting
+	timeout: 0, // How long to wait in ms for a call to resolve before rejecting (`0` disables timeout)
 })
 
 const response = await limiter.run(() => fetch("https://example.com"))

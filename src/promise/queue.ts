@@ -1,5 +1,7 @@
 import type { GenericFn, QueueItem } from "../util.ts"
 
+import { getConcurrency } from "./options.ts"
+
 type QueueStatus = "idle" | "running" | "blocking"
 
 export interface Queue {
@@ -29,12 +31,12 @@ export interface Queue {
 }
 
 export interface QueueOptions {
-	/** How many functions can be running concurrently. Defaults to `4`. */
+	/** How many functions can be running concurrently. Set to `0` for no limit. */
 	concurrency?: number
 }
 
 export function createQueue(opts: QueueOptions = {}): Queue {
-	let concurrency = opts.concurrency ?? Math.round(navigator.hardwareConcurrency / 1.5)
+	const concurrency = getConcurrency(opts.concurrency)
 	let active = 0
 
 	let state: QueueStatus = "idle"

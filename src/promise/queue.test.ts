@@ -15,6 +15,22 @@ afterEach(() => {
 })
 
 describe("Queue", () => {
+	it("does not limit concurrency when set to 0", async () => {
+		const queue = createQueue({ concurrency: 0 })
+		const spy = vi.fn(async () => "done")
+		const calls = [queue.run(spy), queue.run(spy)]
+
+		expect(spy).toHaveBeenCalledTimes(2)
+		expect(queue.queue).toBe(0)
+		expect(queue.concurrency).toBe(Infinity)
+		await Promise.all(calls)
+		expect(queue.state).toBe("idle")
+	})
+
+	it("throws if concurrency is NaN", () => {
+		expect(() => createQueue({ concurrency: NaN })).toThrow("concurrency")
+	})
+
 	describe(".run()", () => {
 		it("runs a function immediately if queue is empty", async () => {
 			const limiter = createQueue()

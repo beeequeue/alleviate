@@ -396,6 +396,37 @@ describe("DataLoader", () => {
 			expect(await dataloader.load({ id: 1 })).toBe(2)
 			expect(loader).toHaveBeenCalledOnce()
 		})
+
+		it("deduplicates equal arrays without mixing up different string values", async () => {
+			const loader = vi.fn(async (keys: string[][]) => keys.map((key) => key.join("/")))
+			const dataloader = createDataLoader<string[], string>({ loader })
+
+			const results = await dataloader.loadMany([
+				["red", "sky"],
+				["reds", "ky"],
+				["red", "sky"],
+			])
+
+			expect(results).toEqual(["red/sky", "reds/ky", "red/sky"])
+			expect(loader).toHaveBeenCalledWith([
+				["red", "sky"],
+				["reds", "ky"],
+			])
+		})
+
+		it("keeps strings separate from serialized keys in a custom cache", async () => {
+			const cache = new Map<string | string[], string>([["key", "cached"]])
+			const dataloader = createDataLoader<string | string[], string>({
+				cache,
+				loader: async (keys) => keys.map(() => "loaded"),
+			})
+
+			expect(await dataloader.load("key")).toBe("cached")
+			dataloader.prime(["red", "sky"], "primed")
+			const serialized = [...cache.keys()][1]!
+			expect(await dataloader.load(serialized)).toBe("loaded")
+			expect(await dataloader.load(["red", "sky"])).toBe("primed")
+		})
 	})
 
 	describe(".prime()", () => {

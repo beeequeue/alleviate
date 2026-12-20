@@ -1,4 +1,4 @@
-import { serializeUnknown } from "../util.ts"
+import { serializeArgs } from "./serializer.ts"
 
 type GenericSyncFn = (...args: any) => any
 
@@ -13,44 +13,32 @@ export function memoize<Fn extends GenericSyncFn>(fn: Fn, options?: MemoizeOptio
 
 	const cache = new Map<unknown, Return>()
 
-	function addToCache(serializedArgs: unknown, value: Return) {
-		cache.set(serializedArgs, value)
+	return ((...args) => {
+		const key =
+			options?.serialize != null ? options.serialize(...(args as any)) : serializeArgs(args)
+
+		if (cache.has(key)) return cache.get(key)
+
+		const result = fn(...args)
+		if (result == null && !options?.keepNullish) return result
+
+		cache.set(key, result)
 		if (options?.max != null && cache.size > options.max) {
 			cache.delete(cache.keys().next().value)
 		}
-	}
 
-	return ((...args) => {
-		const serializedArgs =
-			options?.serialize != null
-				? options.serialize(...(args as any))
-				: serializeUnknown(args.length === 1 ? args[0] : args)
-
-		if (cache.has(serializedArgs)) {
-			const cached = cache.get(serializedArgs)
-			if (cached != null || options?.keepNullish) {
-				return cached
-			}
-		}
-
-		const result = fn(...args)
 		if (result instanceof Promise) {
-			return new Promise<Return>((resolve, reject) => {
-				result
-					// oxlint-disable-next-line promise/always-return
-					.then((value) => {
-						if (value != null || options?.keepNullish) {
-							addToCache(serializedArgs, value)
-						}
-						resolve(value)
-					})
-					.catch(reject)
-			})
+			function remove() {
+				// The promise might have been evicted and replaced while pending.
+				if (cache.get(key) === result) cache.delete(key)
+			}
+
+			void result.then((value) => {
+				if (value == null && !options?.keepNullish) remove()
+				return value
+			}, remove)
 		}
 
-		if (result != null || options?.keepNullish) {
-			addToCache(serializedArgs, result)
-		}
 		return result
 	}) as Fn
 }

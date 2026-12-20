@@ -1,5 +1,6 @@
 import { BatchError } from "../error.ts"
-import { serializeUnknown } from "../util.ts"
+
+import { serializeArgs } from "./serializer.ts"
 
 export interface DataLoader<Key, Value> {
 	load(key: Key): Promise<Value>
@@ -19,7 +20,7 @@ export interface DataLoaderOptions<Key, Value, CacheKey = Key> {
 	cache?: boolean | Map<CacheKey, Value | PromiseLike<Value> | Error>
 	/**
 	 * Customize cache key serialization.
-	 * Defaults to structural identity for objects and direct identity for primitives.
+	 * Defaults to the same value comparison as `memoize`.
 	 */
 	cacheKeyFn?: (key: Key) => CacheKey
 	/** Whether to cache errors *returned* from the loader (not the loader fn throwing). Defaults to `true` */
@@ -49,7 +50,7 @@ export function createDataLoader<Key, Value, CacheKey = Key>(
 	let queuedCallbacks: Callback<Value>[] = []
 
 	const getCacheKey = (key: Key): CacheKey =>
-		cacheKeyFn == null ? (serializeUnknown(key) as CacheKey) : cacheKeyFn(key)
+		cacheKeyFn == null ? (serializeArgs([key]) as CacheKey) : cacheKeyFn(key)
 
 	function enqueue(key: Key, clearCache?: () => void): Promise<Value> {
 		queuedKeys.push(key)

@@ -16,12 +16,12 @@
         "@types/node": "26.6.12",
         "dataloader": "2.2.3",
         "dldr": "0.0.10",
+        "fast-check": "4.11.0",
         "flru": "1.0.2",
         "lint-staged": "17.7.0",
         "lodash.memoize": "4.1.2",
         "memoize": "11.0.0",
         "memoize-one": "7.0.0",
-        "object-identity": "0.2.3",
         "oxfmt": "0.82.0",
         "oxlint": "1.97.0",
         "oxlint-tsgolint": "7.0.2009",
@@ -45,12 +45,12 @@
       "@types/node": "26.6.12",
       "dataloader": "2.2.3",
       "dldr": "0.0.10",
+      "fast-check": "4.11.0",
       "flru": "1.0.2",
       "lint-staged": "17.7.0",
       "lodash.memoize": "4.1.2",
       "memoize": "11.0.0",
       "memoize-one": "7.0.0",
-      "object-identity": "0.2.3",
       "oxfmt": "0.82.0",
       "oxlint": "1.97.0",
       "oxlint-tsgolint": "7.0.2009",
@@ -1247,6 +1247,12 @@
     "expect-type@1.4.0": {
       "integrity": "sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA=="
     },
+    "fast-check@4.11.0": {
+      "integrity": "sha512-V4Uc238rhQOdQlc+Gz7JG6SGBtrWnWL8d/6RyiBeCMcNKMhF6DZ0KkAVHJSyNV5r4lA0PmIpZ6iRpTVoz4qjoA==",
+      "dependencies": {
+        "pure-rand": "8.4.2"
+      }
+    },
     "fast-string-truncated-width@3.0.3": {
       "integrity": "sha512-0jjjIEL6+0jag3l2XWWizO64/aZVtpiGE3t0Zgqxv0DPuxiMjvB3M24fCyhZUO4KomJQPj3LTSUnDP3GpdwC0g=="
     },
@@ -1593,9 +1599,6 @@
     "object-identity@0.1.2": {
       "integrity": "sha512-Px5puVllX5L2aBjbcfXpiG5xXeq6OE8RckryTeP2Zq+0PgYrCGJXmC6LblWgknKSJs11Je2W4U2NOWFj3t/QXQ=="
     },
-    "object-identity@0.2.3": {
-      "integrity": "sha512-2J8Joz2Tf7aaylhqFvIUJHNgpuGR38Hh75Voq9GzTbStBxJUaOtN0K1aOd3cV5qp+ij1pMqRbPrGCGMOyX303w=="
-    },
     "obug@3.0.0": {
       "integrity": "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw=="
     },
@@ -1727,6 +1730,9 @@
       "bin": {
         "publint": "src/cli.js"
       }
+    },
+    "pure-rand@8.4.2": {
+      "integrity": "sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng=="
     },
     "quansync@1.0.0": {
       "integrity": "sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA=="

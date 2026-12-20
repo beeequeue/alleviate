@@ -89,6 +89,12 @@ cache.clear()
 
 Memoize a function, i.e. cache its results based on its parameters to skip re-computation.
 
+Async calls with the same arguments share a promise, even while it's pending.
+
+Rejected promises aren't cached.
+
+Compares the arguments deeply by value, ignoring object key order. Functions and class instances are compared by reference. Can be overridden with `serialize`.
+
 ```ts
 import { memoize } from "alleviate"
 
@@ -101,7 +107,7 @@ fibonacci(100) // skips executing function, returns cached result
 const memoized = memoize(fn, {
 	max: 100, // number of cached results to keep before evicting the oldest
 	keepNullish: true, // whether to cache nullish results (null, undefined). Defaults to `false`
-	serialize: (params) => {}, // custom parameter serialization for the cache key. Defaults to `fnv1a-64(object-identity(data))`
+	serialize: (...args) => {}, // custom parameter serialization for the cache key
 })
 ```
 
@@ -207,7 +213,7 @@ const dataloader = createDataLoader<string, number>({
 	},
 	// Pass a custom `Map` or set to `false` to disable caching and deduplication.
 	cache: true,
-	// Allows customizing how the keys are serialized for caching. Defaults to `object-identity`.
+	// Customize cache keys. By default, keys are compared by value like in `memoize`.
 	cacheKeyFn: (key): string => key,
 	// Whether to cache errors *returned* by the loader (not the loader throwing)
 	cacheErrors: true,

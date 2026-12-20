@@ -67,12 +67,12 @@
 		"@types/node": "26.6.12",
 		"dataloader": "2.2.3",
 		"dldr": "0.0.10",
+		"fast-check": "4.11.0",
 		"flru": "1.0.2",
 		"lint-staged": "17.7.0",
 		"lodash.memoize": "4.1.2",
 		"memoize": "11.0.0",
 		"memoize-one": "7.0.0",
-		"object-identity": "0.2.3",
 		"oxfmt": "0.82.0",
 		"oxlint": "1.97.0",
 		"oxlint-tsgolint": "7.0.2009",
@@ -82,8 +82,5 @@
 		"tsdown": "0.23.10",
 		"tsrs": "7.1.0-rc.4",
 		"vitest": "5.1.2"
-	},
-	"inlinedDependencies": {
-		"object-identity": "0.2.3"
 	}
 }

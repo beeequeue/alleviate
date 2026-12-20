@@ -41,6 +41,39 @@ describe("createMapLru", () => {
 			keysExist(lru, ["3", "4", "5"])
 		})
 
+		it("keeps nullish values instead of returning a stale value", () => {
+			// oxlint-disable-next-line no-undefined
+			for (const value of [null, undefined]) {
+				const lru = createLRU<string, string | null | undefined>({ max: 2 })
+				lru.set("a", "old")
+				lru.set("b", "b")
+				lru.set("c", "c")
+				lru.set("a", value)
+
+				expect(lru.has("a")).toBe(true)
+				expect(lru.peek("a")).toBe(value)
+				expect(lru.get("a")).toBe(value)
+
+				// Move the new value to the previous generation, then promote it.
+				lru.set("d", "d")
+				expect(lru.has("a")).toBe(true)
+				expect(lru.peek("a")).toBe(value)
+				expect(lru.get("a")).toBe(value)
+				lru.set("e", "e")
+				expect(lru.has("a")).toBe(true)
+			}
+		})
+
+		it("does not count updates to a null value as new entries", () => {
+			const lru = createLRU<string, string | null>({ max: 1 })
+			lru.set("a", "a")
+			lru.set("b", null)
+			lru.set("b", "new")
+			expect(lru.get("b")).toBe("new")
+			expect(lru.peek("a")).toBe("a")
+			expect(lru.peek("missing")).toBeNull()
+		})
+
 		it("does not allow prototype pollution", () => {
 			const lru = createLRU<string, unknown>({ max: 25 })
 

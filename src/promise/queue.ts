@@ -1,3 +1,4 @@
+import { withResolvers } from "../ponyfills/promise-withresolvers.ts"
 import type { GenericFn, QueueItem } from "../util.ts"
 
 import { getConcurrency } from "./options.ts"
@@ -75,7 +76,7 @@ export function createQueue(opts: QueueOptions = {}): Queue {
 	}
 
 	const run: Queue["run"] = (fn) => {
-		const { promise, resolve, reject } = Promise.withResolvers<ReturnType<typeof fn>>()
+		const { promise, resolve, reject } = withResolvers<ReturnType<typeof fn>>()
 
 		queue.push({ fn, resolve, reject })
 

@@ -230,7 +230,7 @@ dataloader.prime("foo", 2) // Replaces the value after clearing it
 
 ### todo
 
-- [ ] ponyfill Promise.withResolvers until Node 24 + baseline widely available
+- [x] ponyfill Promise.withResolvers until Node 24 + baseline widely available
 - caching
   - [x] LRU
   - [x] TTL Map

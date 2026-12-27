@@ -1,3 +1,4 @@
+import { withResolvers } from "../ponyfills/promise-withresolvers.ts"
 import { type GenericFn, type QueueItem, timeoutPromise } from "../util.ts"
 
 import { checkNumber, getConcurrency } from "./options.ts"
@@ -143,7 +144,7 @@ export function createLimiter<Options extends LimiterOptions>(
 	}
 
 	const run: Limiter["run"] = (fn) => {
-		const { promise, resolve, reject } = Promise.withResolvers<ReturnType<typeof fn>>()
+		const { promise, resolve, reject } = withResolvers<ReturnType<typeof fn>>()
 
 		queue.push({ fn, resolve, reject })
 		advance()

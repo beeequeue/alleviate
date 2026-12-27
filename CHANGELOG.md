@@ -1,5 +1,11 @@
 # alleviate
 
+## 0.3.1
+
+### Patch Changes
+
+- [#25](https://github.com/beeequeue/alleviate/pull/25) [`6fb7803`](https://github.com/beeequeue/alleviate/commit/6fb78037de9a5a09ba05e063ace475f7022d8a59) Thanks [@beeequeue](https://github.com/beeequeue)! - Fixed `Queue` and `Limiter` throwing in environments without `Promise.withResolvers`
+
 ## 0.3.0
 
 ### Minor Changes

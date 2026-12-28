@@ -16,7 +16,7 @@
         "@types/node": "26.6.12",
         "dataloader": "2.2.3",
         "dldr": "0.0.10",
-        "fast-check": "4.11.1",
+        "fast-check": "5.0.1",
         "flru": "1.0.2",
         "lint-staged": "17.7.1",
         "lodash.memoize": "4.1.2",
@@ -44,7 +44,7 @@
       "@types/node": "26.6.12",
       "dataloader": "2.2.3",
       "dldr": "0.0.10",
-      "fast-check": "4.11.1",
+      "fast-check": "5.0.1",
       "flru": "1.0.2",
       "lint-staged": "17.7.1",
       "lodash.memoize": "4.1.2",
@@ -1188,8 +1188,8 @@
     "expect-type@1.4.0": {
       "integrity": "sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA=="
     },
-    "fast-check@4.11.1": {
-      "integrity": "sha512-Kj5b8mS4aSm19XLX0jMewF+uixh57G8Uw2kE5vhjXETUuJzAQ6r3j3c3intUplKjbw4q8nq9UkBHeSHw4gw5tA==",
+    "fast-check@5.0.1": {
+      "integrity": "sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==",
       "dependencies": {
         "pure-rand": "8.4.2"
       }

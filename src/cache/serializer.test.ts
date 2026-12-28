@@ -98,7 +98,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("distinguishes different splits of the same text", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(text, text, (a, b) => {
 					for (const sep of ["s", ",", '","', ":", "\0", "][", "s1:", ",s:"]) {
 						const left = [a + sep, b]
@@ -111,7 +111,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("detects string substitutions that preserve the string and array lengths", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(text, text, (prefix, suffix) => {
 					const items = [`${prefix}a${suffix}`]
 					const key = serializeArgs([items])
@@ -122,7 +122,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("matches fresh copies of nested arguments but not an extra array wrapper", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(fc.array(value, { maxLength: 5 }), (args) => {
 					const key = serializeArgs(args)
 					expect(serializeArgs(structuredClone(args))).toBe(key)
@@ -132,7 +132,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("tracks changes to an array even when its reference stays the same", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(value, value, (first, second) => {
 					const items = [first]
 					const key = serializeArgs([items])
@@ -145,7 +145,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("distinguishes a hole from an explicit undefined at any position", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(fc.array(text), fc.array(text), (before, after) => {
 					const sparse = [...before]
 					sparse.length++
@@ -156,7 +156,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("detects a change to a single nested value", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(fc.array(text, { minLength: 1, maxLength: 5 }), (path) => {
 					const leaf = { enabled: false }
 					let root: unknown = leaf
@@ -170,7 +170,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("detects renamed properties even when the value stays the same", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(text, value, (name, item) => {
 					const key = serializeArgs([{ [`${name}a`]: item }])
 					expect(serializeArgs([{ [`${name}b`]: item }])).not.toBe(key)
@@ -180,7 +180,7 @@ describe("serializeArgs", () => {
 
 		it("ignores the insertion order of object properties", () => {
 			const record = fc.dictionary(text, value, { minKeys: 2, maxKeys: 5, noNullPrototype: true })
-			fc.assert(
+			return fc.assert(
 				fc.property(record, (obj) => {
 					const reversed = Object.fromEntries(Object.entries(obj).toReversed())
 					expect(serializeArgs([reversed])).toBe(serializeArgs([obj]))
@@ -189,7 +189,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("ignores symbol insertion order but distinguishes symbols with the same description", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(text, value, (description, item) => {
 					const a = Symbol(description)
 					const b = Symbol(description)
@@ -203,7 +203,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("distinguishes maps with different keys or values", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(text, fc.integer(), (name, n) => {
 					const key = serializeArgs([new Map([[name, n]])])
 					expect(serializeArgs([new Map([[name, n + 1]])])).not.toBe(key)
@@ -213,7 +213,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("distinguishes sets of the same size with different members", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(text, (name) => {
 					const key = serializeArgs([new Set([`${name}a`])])
 					expect(serializeArgs([new Set([`${name}b`])])).not.toBe(key)
@@ -222,7 +222,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("distinguishes dates one millisecond apart", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(fc.integer(), (ms) => {
 					expect(serializeArgs([new Date(ms)])).not.toBe(serializeArgs([new Date(ms + 1)]))
 				}),
@@ -230,7 +230,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("distinguishes regular expressions with different patterns or flags", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(fc.nat(), (n) => {
 					const key = serializeArgs([new RegExp(`a${n}`)])
 					expect(serializeArgs([new RegExp(`b${n}`)])).not.toBe(key)
@@ -240,7 +240,7 @@ describe("serializeArgs", () => {
 		})
 
 		it("never confuses a serialized key with the same string passed as an argument", () => {
-			fc.assert(
+			return fc.assert(
 				fc.property(value, value, (a, b) => {
 					const key = serializeArgs([a, b])
 					expect(serializeArgs([key])).not.toBe(key)

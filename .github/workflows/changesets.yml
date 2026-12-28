@@ -85,7 +85,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
       - name: Update npm
-        # jactionlint ignore=adhoc-packages,unpinned-tools
+        # arbitre ignore=adhoc-packages,unpinned-tools
         run: npm i -g npm@12
       - name: Install dependencies
         run: upm install --frozen-lockfile
@@ -117,7 +117,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
       - name: Update npm
-        # jactionlint ignore=adhoc-packages,unpinned-tools
+        # arbitre ignore=adhoc-packages,unpinned-tools
         run: npm i -g npm@12
       - name: Install dependencies
         run: upm install --frozen-lockfile

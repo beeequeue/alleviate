@@ -3,9 +3,9 @@ name: workflows
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/*]
+    paths: [.github/workflows/*, .github/arbitre.yml]
   pull_request:
-    paths: [.github/workflows/*]
+    paths: [.github/workflows/*, .github/arbitre.yml]
 
 permissions:
   contents: read
@@ -20,15 +20,10 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
 
-    permissions:
-      contents: read # only required in private repos
-      actions: read # only required in private repos
-      security-events: write # allow writing security events
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: jdx/jactionlint@e96132ce6c8d7f0053b56b652f86d8b5ae3e8ef5 # v3.1.0
+      - uses: jdx/arbitre@5af0583c9b2d2fa84da88c0fa459e941abdee12b # v3.2.0
